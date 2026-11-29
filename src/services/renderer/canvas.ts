@@ -124,7 +124,7 @@ export class CanvasCardRenderer implements ImageRenderer {
     const cleanCategory = isEnglish ? category.toUpperCase() : (category || 'বিশেষ খবর');
     const catTextWidth = ctx.measureText(cleanCategory).width;
 
-    // Badge dimensions with broadcast dot indicator
+    // Badge dimensions with static editorial dot indicator
     const dotRadius = 5;
     const dotGap = 12;
     const paddingX = 36;
@@ -149,10 +149,10 @@ export class CanvasCardRenderer implements ImageRenderer {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Red broadcast live dot
+    // Static amber editorial dot
     const dotX = badgeX + paddingX + dotRadius;
     const dotY = badgeY + badgeHeight / 2;
-    ctx.fillStyle = '#dc2626';
+    ctx.fillStyle = '#f59e0b';
     ctx.beginPath();
     ctx.arc(dotX, dotY, dotRadius, 0, Math.PI * 2);
     ctx.fill();

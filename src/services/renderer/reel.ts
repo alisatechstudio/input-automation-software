@@ -1833,28 +1833,18 @@ export class ReelVideoRenderer {
     ctx.fillStyle = strapAccent || '#facc15';
     ctx.fillRect(0, y, width, 4);
 
-    // 3. Fixed Broadcast Live Badge on Left
+    // 3. Fixed Broadcast Badge on Left (Editorial)
     const badgeW = isEnglish ? 220 : 250;
     const badgeBg = '#090d16';
     ctx.fillStyle = badgeBg;
     ctx.fillRect(0, y, badgeW, height);
 
-    // Pulsing Live Dot inside Badge
+    // Static briefing dot inside badge (non-live, monetization-safe)
     const dotX = 35;
     const dotY = y + height / 2;
-    const pulse = (Math.sin(f * 0.25) + 1) / 2;
 
-    // Outer pulsating glow ring
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = 1 - pulse * 0.7;
-    ctx.beginPath();
-    ctx.arc(dotX, dotY, 6 + pulse * 7, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 1.0;
-
-    // Solid inner red dot
-    ctx.fillStyle = '#ef4444';
+    // Solid inner amber dot
+    ctx.fillStyle = '#f59e0b';
     ctx.beginPath();
     ctx.arc(dotX, dotY, 6, 0, Math.PI * 2);
     ctx.fill();
@@ -1937,8 +1927,8 @@ export class ReelVideoRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillText(
       isEnglish
-        ? '🔴 TRENDING NEWS WORLD • EDITORIAL BRIEFING'
-        : '🔴 BD NEWS 24/7 • সংবাদ বিশ্লেষণ ও প্রতিবেদন',
+        ? '📰 TRENDING NEWS WORLD • EDITORIAL BRIEFING'
+        : '📰 BD NEWS 24/7 • সংবাদ বিশ্লেষণ ও প্রতিবেদন',
       width / 2,
       footerY + 45
     );
@@ -2022,7 +2012,7 @@ export class ReelVideoRenderer {
       ctx.fillStyle = botVig;
       ctx.fillRect(0, 960, width, stageH - 960);
 
-      // Animated Live Audio Equalizer above ticker (Y: 1210)
+      // Animated Audio Equalizer above ticker (Y: 1210)
       const eqX = width - 210;
       const eqY = 1170;
       const numBars = 7;
@@ -2182,7 +2172,7 @@ export class ReelVideoRenderer {
       progress
     );
 
-    // Mini Live Ticker row inside lower portion of card
+    // Mini Editorial Ticker row inside lower portion of card
     const cardBadgeY = cardY + cardH - 52;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.06)';
     ctx.beginPath();
@@ -2305,10 +2295,10 @@ export class ReelVideoRenderer {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Radar pulse dot
+    // Static category marker dot
     ctx.fillStyle = strapAccent;
     ctx.beginPath();
-    ctx.arc(pillX + 24, pillY + pillH / 2, 6 + Math.sin(f * 0.3) * 1.5, 0, Math.PI * 2);
+    ctx.arc(pillX + 24, pillY + pillH / 2, 6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#ffffff';
@@ -2528,7 +2518,7 @@ export class ReelVideoRenderer {
       ctx.fillStyle = artVig;
       ctx.fillRect(stageX, stageY + stageH - 170, stageW, 170);
 
-      // Live Audio Equalizer
+      // Animated Audio Equalizer
       const eqX = stageX + stageW - 180;
       const eqY = stageY + stageH - 40;
       for (let i = 0; i < 6; i++) {
@@ -2937,7 +2927,7 @@ export class ReelVideoRenderer {
       ctx.stroke();
     }
 
-    // Channel name watermark + Live tag
+    // Channel name watermark + Category tag
     const brandText = isEnglish ? 'TRENDING NEWS WORLD' : 'বিডি নিউজ ২৪/৭';
     ctx.fillStyle = '#ffffff';
     ctx.font = isEnglish ? 'bold 30px sans-serif' : 'bold 36px "Hind Siliguri", sans-serif';
@@ -2947,7 +2937,7 @@ export class ReelVideoRenderer {
     ctx.shadowBlur = 12;
     ctx.fillText(brandText, 132, logoCenterY);
 
-    // Live Category Badge (Top Right) with Expanding Radar Ripple
+    // Category Badge (Top Right) with Category Marker
     const displayCategory = isEnglish ? (isEnglishText(category) ? category.toUpperCase() : 'BREAKING NEWS') : (category || 'বিশেষ খবর');
     ctx.font = isEnglish ? 'bold 22px sans-serif' : 'bold 24px "Hind Siliguri", sans-serif';
     const catLabel = pillPrefix + displayCategory;
@@ -2969,23 +2959,13 @@ export class ReelVideoRenderer {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Radar Ripple Expanding Ring (1s period)
     const beaconX = pillX + 26;
     const beaconY = pillY + pillH / 2;
-    const ripplePhase = (f % 24) / 24;
-    const rippleR = 5 + ripplePhase * 16;
-    const rippleAlpha = Math.max(0, 0.75 * (1 - ripplePhase));
-    ctx.strokeStyle = `rgba(255, 255, 255, ${rippleAlpha})`;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(beaconX, beaconY, rippleR, 0, Math.PI * 2);
-    ctx.stroke();
 
-    // Pulsing Core Beacon Dot
-    const dotRadius = 5.5 + Math.sin(f * 0.35) * 1.6;
+    // Static Category Marker Dot (no live-broadcast pulsing)
     ctx.fillStyle = pillText === '#ffffff' ? (catStyle?.badgeDot || '#fbbf24') : pillText;
     ctx.beginPath();
-    ctx.arc(beaconX, beaconY, dotRadius, 0, Math.PI * 2);
+    ctx.arc(beaconX, beaconY, 5.5, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = pillText;
@@ -2994,7 +2974,7 @@ export class ReelVideoRenderer {
     ctx.fillText(catLabel, beaconX + 16, beaconY);
     ctx.restore();
 
-    // Animated Live Audio Equalizer (Sound Wave in Photo Lower Corner)
+    // Animated Audio Equalizer (Sound Wave in Photo Lower Corner)
     // Dynamic animated frequency bars giving visual feedback that narration is live
     const eqX = width - 210;
     const eqY = photoH - 45;
@@ -3177,14 +3157,14 @@ export class ReelVideoRenderer {
     ctx.fillStyle = bottomVig;
     ctx.fillRect(0, 1680, width, height - 1680);
 
-    // Follow CTA with subtle breathing pulse
+    // Brand signature line (non-CTA, monetization-safe)
     const followY = 1715;
     ctx.save();
     ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
     ctx.font = isEnglish ? 'bold 20px sans-serif' : 'bold 22px "Hind Siliguri", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const followText = isEnglish ? '🌐 Trending News World • Verified Broadcast' : '🌐 BD News 24/7 • ডিজিটাল সংবাদ পরিবেশনা';
+    const followText = isEnglish ? '🌐 Trending News World • Daily Editorial Desk' : '🌐 BD News 24/7 • ডিজিটাল সংবাদ পরিবেশনা';
     ctx.fillText(followText, width / 2, followY);
     ctx.restore();
   }
@@ -3277,16 +3257,15 @@ export class ReelVideoRenderer {
     ctx.stroke();
     ctx.restore();
 
-    // C. Top Category Badge with Pulsing Live Indicator
+    // C. Top Category Badge with Static Editorial Indicator
     ctx.save();
     ctx.font = isEnglish ? 'bold 26px sans-serif' : 'bold 28px "Hind Siliguri", sans-serif';
     const displayCategory = isEnglish ? (isEnglishText(category) ? category.toUpperCase() : 'SPECIAL REPORT') : (category || 'SPECIAL REPORT');
-    const dotRadius = 5 + Math.sin(f * 0.4) * 1.5;
 
     ctx.beginPath();
-    ctx.arc(60, 52, dotRadius, 0, Math.PI * 2);
-    ctx.fillStyle = '#ef4444';
-    ctx.shadowColor = '#ef4444';
+    ctx.arc(60, 52, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#f59e0b';
+    ctx.shadowColor = '#f59e0b';
     ctx.shadowBlur = 10;
     ctx.fill();
 
@@ -3448,7 +3427,7 @@ export class ReelVideoRenderer {
     ctx.fillStyle = '#cbd5e1';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Follow us on :', iconCenterX + iconRadius + 10, iconCenterY);
+    ctx.fillText('News Desk :', iconCenterX + iconRadius + 10, iconCenterY);
 
     const cleanWebsite = (website || (isEnglish ? 'trendingnews.world' : 'bdnews.site')).toLowerCase();
     ctx.font = 'bold 18px sans-serif';
@@ -3727,9 +3706,8 @@ export class ReelVideoRenderer {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    const dotRadius = 5 + Math.sin(f * 0.4) * 1.5;
     ctx.beginPath();
-    ctx.arc(68, 51, dotRadius, 0, Math.PI * 2);
+    ctx.arc(68, 51, 5, 0, Math.PI * 2);
     ctx.fillStyle = '#22d3ee';
     ctx.fill();
 
@@ -3914,7 +3892,7 @@ export class ReelVideoRenderer {
   }
 
   // ============================================================================
-  // UNIVERSAL LIVELY ANIMATED CATEGORY REEL FRAME (1080x1080 - 13 CATEGORIES)
+  // UNIVERSAL ANIMATED CATEGORY REEL FRAME (1080x1080 - 13 CATEGORIES)
   // ============================================================================
   private renderCategoryReelFrame(
     style: CategoryReelStyle,
@@ -3959,7 +3937,7 @@ export class ReelVideoRenderer {
     ctx.fill();
     ctx.restore();
 
-    // C. Top Category Badge with Animated Live Pulsing Beacon
+    // C. Top Category Badge with Animated Editorial Beacon
     const displayCategory = isEnglish
       ? (isEnglishText(category) && category !== 'সাধারণ' ? category.toUpperCase() : 'BREAKING NEWS')
       : (category || style.banglaName || 'সংবাদ').trim();
@@ -4342,15 +4320,14 @@ export class ReelVideoRenderer {
     ctx.shadowBlur = 12;
     ctx.fillText(isEnglish ? 'TRENDING NEWS WORLD' : 'বিডি নিউজ ২৪/৭', width / 2, 225);
 
-    // Live pill
-    ctx.fillStyle = '#ef4444';
+    // Editorial pill
+    ctx.fillStyle = '#b45309';
     ctx.beginPath();
     ctx.roundRect(width / 2 - 140, 255, 280, 48, 24);
     ctx.fill();
 
-    const dotRadius = 5 + Math.sin(f * 0.4) * 1.5;
     ctx.beginPath();
-    ctx.arc(width / 2 - 100, 279, dotRadius, 0, Math.PI * 2);
+    ctx.arc(width / 2 - 100, 279, 5, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
 
@@ -4483,7 +4460,7 @@ export class ReelVideoRenderer {
     ctx.font = isEnglish ? 'bold 20px sans-serif' : 'bold 22px "Hind Siliguri", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      isEnglish ? '📰 Verified Editorial Desk' : '📰 তথ্যবহুল সংবাদ বিশ্লেষণ',
+      isEnglish ? '📰 Daily Editorial Desk' : '📰 তথ্যবহুল সংবাদ বিশ্লেষণ',
       width - 40 - rightPillW / 2,
       pillY + 30
     );
