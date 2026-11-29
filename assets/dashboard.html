@@ -936,7 +936,7 @@
     }
 
     // Switch Tabs
-    function switchTab(tabId) {
+    async function switchTab(tabId) {
       const tabs = ['sources', 'articles', 'studio', 'gdrive', 'diagnostics'];
       try {
         if (typeof document.startViewTransition === 'function') {
