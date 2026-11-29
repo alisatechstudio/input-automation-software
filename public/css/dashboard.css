@@ -1,0 +1,546 @@
+/* ==========================================================================
+   Dashboard — token + motion system
+   Layered on top of compiled Tailwind (public/css/tailwind.min.css).
+   Custom classes only; JS behaviour is unchanged (visual reach only).
+   All effects are progressive-enhancement / guarded.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ */
+/* 0. Token layer (oklch, dark-only, light-mode ready)                */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* Base dark palette (oklch). Hex equivalents in comments. */
+  --bg: oklch(0.078 0.008 240);           /* #080c14 deep navy base */
+  --surface: oklch(0.105 0.012 245);      /* #0f172a */
+  --card: oklch(0.115 0.02 250);          /* #131e33 */
+  --border: oklch(0.12 0.008 240);        /* #1e293b */
+  --border-strong: oklch(0.14 0.01 240);  /* #1e2d4a hover */
+  --text: oklch(0.92 0.006 240);          /* #e2e8f0 */
+  --text-muted: oklch(0.62 0.008 240);    /* #94a3b8 */
+  --text-dim: oklch(0.45 0.006 240);      /* #64748b */
+  --text-inverse: oklch(0.1 0.006 240);   /* text on accent */
+
+  /* Accents — emerald + cyan, kept close to current brand */
+  --accent: oklch(0.66 0.18 160);   /* emerald ~#10b981 */
+  --accent-2: oklch(0.7 0.17 195);  /* cyan ~#06b6d4 */
+  --accent-glow: oklch(0.66 0.18 160 / 0.35);
+
+  /* Semantic states */
+  --ok: oklch(0.68 0.16 160);   /* emerald */
+  --warn: oklch(0.76 0.19 75);  /* amber */
+  --bad: oklch(0.65 0.2 25);    /* rose */
+
+  /* Safe-area padding token for the bottom bar */
+  --bottom-safe-area: env(safe-area-inset-bottom, 0px);
+
+  /* Easing */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. Animated accent property                                         */
+/* ------------------------------------------------------------------ */
+
+@property --glow-hue {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 160deg;
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Base                                                             */
+/* ------------------------------------------------------------------ */
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+/* Token-scrollbar (supersedes .custom-scrollbar) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--text-muted);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text);
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Shell + layout                                                   */
+/* ------------------------------------------------------------------ */
+
+/* Left icon rail — desktop (>=1024px) */
+.rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 0.5rem;
+  background: oklch(0.105 0.012 245 / 0.6);
+  border-right: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  z-index: 50;
+
+  &-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
+
+    svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+    }
+
+    &:hover,
+    &.active {
+      color: var(--accent);
+      background: oklch(0.66 0.18 160 / 0.1);
+    }
+
+    /* Tooltip labels on hover — CSS ::after, no JS */
+    &::after {
+      content: attr(data-label);
+      position: absolute;
+      left: calc(100% + 8px);
+      top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s var(--ease-out), visibility 0.2s;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    &:hover::after {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+}
+
+@media (max-width: 1023px) {
+  .rail {
+    display: none;
+  }
+}
+
+/* Bottom tab bar — mobile (<1024px) */
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-around;
+  padding: 0.5rem 0.75rem calc(0.75rem + var(--bottom-safe-area));
+  background: oklch(0.105 0.012 245 / 0.7);
+  border-top: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  z-index: 50;
+
+  &-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
+
+    svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+    }
+
+    span {
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    &:hover,
+    &.active {
+      color: var(--accent);
+      background: oklch(0.66 0.18 160 / 0.1);
+    }
+  }
+}
+
+@media (min-width: 1024px) {
+  .bottom-bar {
+    display: none;
+  }
+}
+
+/* KPI grid bento — desktop */
+.kpi-grid {
+  display: grid;
+  grid-template-areas:
+    "articles articles rendered"
+    "drive sources cron"
+    "drive sources cron";
+  gap: 0.75rem;
+
+  &-articles { grid-area: articles; }
+  &-rendered { grid-area: rendered; }
+  &-drive { grid-area: drive; }
+  &-sources { grid-area: sources; }
+  &-cron { grid-area: cron; }
+}
+
+/* Mobile — 2-column wrapping grid */
+@media (max-width: 1023px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-areas:
+      "articles rendered"
+      "drive sources"
+      "cron cron";
+
+    &-cron {
+      grid-column: span 2;
+    }
+  }
+}
+
+/* KPI card */
+.kpi-card {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: transform 0.15s var(--ease-out), border-color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: 0 10px 26px oklch(0 0 0 / 0.35);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 8%;
+    right: 8%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+    opacity: 0;
+    transition: opacity 0.15s var(--ease-out);
+  }
+
+  &:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Staggered entrance for KPI cards */
+.kpi-grid > * {
+  opacity: 0;
+  animation: kpiFadeIn 0.4s var(--ease-out) both;
+
+  &:nth-child(1) { animation-delay: 0.05s; }
+  &:nth-child(2) { animation-delay: 0.1s; }
+  &:nth-child(3) { animation-delay: 0.15s; }
+  &:nth-child(4) { animation-delay: 0.2s; }
+  &:nth-child(5) { animation-delay: 0.25s; }
+}
+
+@keyframes kpiFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Table scroll wrapper */
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+/* Card-row presentation for tables under ~768px */
+.card-row {
+  display: block;
+  width: 100%;
+  border-collapse: collapse;
+
+  tbody tr {
+    display: block;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 0.75rem;
+    overflow: hidden;
+
+    td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border: none;
+
+      &:first-child {
+        border-bottom: 1px solid var(--border);
+      }
+    }
+  }
+}
+
+@media (min-width: 768px) {
+  .card-row {
+    display: table;
+  }
+
+  .card-row tbody tr {
+    display: table-row;
+
+    td {
+      display: table-cell;
+      border-bottom: none;
+      padding: 0.75rem 1rem;
+
+      &:first-child {
+        border-bottom: none;
+      }
+    }
+  }
+}
+
+/* Modal backdrop */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: oklch(0 0 0 / 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  animation: backdropFade 0.18s var(--ease-out) both;
+}
+
+@keyframes backdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Modal panel */
+.modal-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 25px 50px -12px oklch(0 0 0 / 0.5);
+  z-index: 110;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: modalIn 0.18s var(--ease-spring) both;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translate(-50%, -50%) translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translate(-50%, -50%) translateY(0) scale(1); }
+}
+
+/* Toast */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 12px;
+  box-shadow: 0 10px 26px oklch(0 0 0 / 0.35);
+  animation: toastIn 0.25s var(--ease-out) both;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Progress bar — static hairline default; scroll-driven when supported */
+.progress-bar {
+  position: relative;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 10%, var(--accent-glow) 50%, transparent 90%);
+  border-radius: 999px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 999px;
+    transform-origin: left;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .progress-bar::after {
+    animation: progressScroll linear both;
+    animation-timeline: scroll();
+    animation-range: 0 100vh;
+  }
+}
+
+@keyframes progressScroll {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Tab button */
+.tab-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  padding-bottom: 0.75rem;
+  cursor: pointer;
+  transition: color 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: oklch(0.66 0.18 160 / 0.08);
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: conic-gradient(from var(--glow-hue), var(--accent), var(--accent-2), var(--accent));
+      opacity: 0.35;
+      animation: glowRotate 4s linear infinite;
+      pointer-events: none;
+    }
+  }
+}
+
+@keyframes glowRotate {
+  to { --glow-hue: 520deg; }
+}
+
+/* Badge glow — tab badge non-empty (:has() enhancement) */
+.tab-button:has(#tabBadgeSources:not(:empty)),
+.tab-button:has(#tabBadgeArticles:not(:empty)) {
+  box-shadow: 0 0 16px oklch(0.66 0.18 160 / 0.35);
+}
+
+/* Skeleton shimmer on table bodies while loading */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--card) 0%, oklch(0.14 0.01 245) 50%, var(--card) 100%);
+    background-size: 200% 100%;
+    animation: skeletonShimmer 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes skeletonShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. State layer (:has() states, modal open, view transitions)       */
+/* ------------------------------------------------------------------ */
+
+/* Modal open: dim + lock background */
+body.modal-open,
+body:has(.modal-open) {
+  overflow: hidden;
+}
+
+body.modal-open > *:not(.modal-backdrop):not(.modal-panel):not(#toastContainer),
+body:has(.modal-open) > *:not(.modal-backdrop):not(.modal-panel):not(#toastContainer) {
+  filter: brightness(0.55);
+  transition: filter 0.2s var(--ease-out);
+}
+
+/* Button press scale */
+button:active {
+  transform: scale(0.97);
+}
+
+/* View Transitions for tab panels — progressive enhancement only */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none !important;
+  mix-blend-mode: normal;
+}
+
+@keyframes vtFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Reduced motion — respect user preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01s !important;
+  }
+}
