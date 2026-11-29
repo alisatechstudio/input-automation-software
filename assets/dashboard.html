@@ -925,12 +925,7 @@
     function showToast(message, type = 'success') {
       const container = document.getElementById('toastContainer');
       const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
-        error: 'bg-rose-950/90 border-rose-500/50 text-rose-200',
-        info: 'bg-cyan-950/90 border-cyan-500/50 text-cyan-200',
-      };
-      toast.className = `px-4 py-2.5 rounded-xl border shadow-xl text-xs flex items-center space-x-2 pointer-events-auto transition duration-300 backdrop-blur-md ${colors[type] || colors.info}`;
+      toast.className = `toast toast-${type} pointer-events-auto transition duration-300`;
       toast.innerHTML = `<span>${type === 'success' ? '✓' : type === 'error' ? '⚠️' : 'ℹ️'}</span><span>${message}</span>`;
       container.appendChild(toast);
       setTimeout(() => {
@@ -943,17 +938,60 @@
     // Switch Tabs
     function switchTab(tabId) {
       const tabs = ['sources', 'articles', 'studio', 'gdrive', 'diagnostics'];
-      tabs.forEach(id => {
-        const btn = document.getElementById(`tabBtn-${id}`);
-        const content = document.getElementById(`tabContent-${id}`);
-        if (id === tabId) {
-          btn.className = 'tab-button pb-3 px-1 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400 flex items-center space-x-2';
-          content.classList.remove('hidden');
+      try {
+        if (typeof document.startViewTransition === 'function') {
+          const transition = document.startViewTransition(async () => {
+            tabs.forEach(id => {
+              const btn = document.getElementById(`tabBtn-${id}`);
+              const content = document.getElementById(`tabContent-${id}`);
+              if (id === tabId) {
+                btn.className = 'tab-button active';
+                content.classList.remove('hidden');
+              } else {
+                btn.className = 'tab-button';
+                content.classList.add('hidden');
+              }
+            });
+            // Sync data-nav active state
+            const navElements = document.querySelectorAll('[data-nav]');
+            navElements.forEach(el => {
+              el.classList.toggle('active', el.getAttribute('data-nav') === tabId);
+            });
+          });
+          await transition.done;
         } else {
-          btn.className = 'tab-button pb-3 px-1 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2';
-          content.classList.add('hidden');
+          // Fallback: no View Transitions support
+          tabs.forEach(id => {
+            const btn = document.getElementById(`tabBtn-${id}`);
+            const content = document.getElementById(`tabContent-${id}`);
+            if (id === tabId) {
+              btn.className = 'tab-button active';
+              content.classList.remove('hidden');
+            } else {
+              btn.className = 'tab-button';
+              content.classList.add('hidden');
+            }
+          });
+          // Sync data-nav active state in fallback
+          const navElements = document.querySelectorAll('[data-nav]');
+          navElements.forEach(el => {
+            el.classList.toggle('active', el.getAttribute('data-nav') === tabId);
+          });
         }
-      });
+      } catch (e) {
+        // Plain class toggle fallback on any error
+        tabs.forEach(id => {
+          const btn = document.getElementById(`tabBtn-${id}`);
+          const content = document.getElementById(`tabContent-${id}`);
+          if (id === tabId) {
+            btn.className = 'tab-button active';
+            content.classList.remove('hidden');
+          } else {
+            btn.className = 'tab-button';
+            content.classList.add('hidden');
+          }
+        });
+      }
     }
 
     // Load All Data
@@ -980,10 +1018,10 @@
         const dbDot = document.getElementById('dbDot');
         const dbText = document.getElementById('dbStatusText');
         if (dbConnected) {
-          dbDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          dbDot.className = 'w-2 h-2 rounded-full bg-ok';
           dbText.innerText = 'DB Connected';
         } else {
-          dbDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          dbDot.className = 'w-2 h-2 rounded-full bg-warn';
           dbText.innerText = 'DB Offline (Fallback)';
         }
 
@@ -1000,9 +1038,9 @@
         document.getElementById('statCronSchedule').innerText = data.scheduler?.schedule || '*/15 * * * *';
         const cronBadge = document.getElementById('badgeCronStatus');
         if (data.scheduler?.cronEnabled) {
-          cronBadge.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+          cronBadge.className = 'w-2.5 h-2.5 rounded-full bg-ok animate-pulse';
         } else {
-          cronBadge.className = 'w-2.5 h-2.5 rounded-full bg-slate-600';
+          cronBadge.className = 'w-2.5 h-2.5 rounded-full bg-text-dim';
         }
 
         // Google Drive setup tab info
@@ -1052,35 +1090,35 @@
         }
 
         if (data.tokenValid && data.folderAccessible) {
-          banner.className = 'p-4 rounded-xl border flex items-start space-x-3 bg-emerald-950/40 border-emerald-800/60 text-xs';
-          icon.className = 'mt-0.5 w-3 h-3 rounded-full bg-emerald-400';
-          title.className = 'font-bold text-emerald-400';
+          banner.className = 'p-4 rounded-xl border flex items-start space-x-3 bg-ok/40 border-ok/60 text-xs';
+          icon.className = 'mt-0.5 w-3 h-3 rounded-full bg-ok';
+          title.className = 'font-bold text-ok';
           title.innerText = `🟢 Connected & Authorized: ${data.folderName || 'Target Folder'}`;
-          msg.className = 'text-slate-300 text-[11px] leading-relaxed';
+          msg.className = 'text-text text-[11px] leading-relaxed';
           msg.innerText = `Google Drive OAuth token is verified and folder "${data.folderId || data.configuredFolderId}" is write-accessible.`;
           if (notify) showToast('Google Drive connection verified!', 'success');
         } else if (data.tokenValid && !data.folderAccessible) {
-          banner.className = 'p-4 rounded-xl border flex items-start space-x-3 bg-amber-950/40 border-amber-800/60 text-xs';
-          icon.className = 'mt-0.5 w-3 h-3 rounded-full bg-amber-400';
-          title.className = 'font-bold text-amber-400';
+          banner.className = 'p-4 rounded-xl border flex items-start space-x-3 bg-warn/40 border-warn/60 text-xs';
+          icon.className = 'mt-0.5 w-3 h-3 rounded-full bg-warn';
+          title.className = 'font-bold text-warn';
           title.innerText = '🟡 OAuth Token Valid, but Folder Inaccessible';
-          msg.className = 'text-slate-300 text-[11px] leading-relaxed';
+          msg.className = 'text-text text-[11px] leading-relaxed';
           msg.innerText = data.error || 'The folder ID may be invalid or not shared with the OAuth user.';
           if (notify) showToast('Folder check note: ' + (data.error || 'Check folder ID'), 'warning');
         } else {
-          banner.className = 'p-4 rounded-xl border flex items-start space-x-3 bg-rose-950/40 border-rose-800/60 text-xs';
-          icon.className = 'mt-0.5 w-3 h-3 rounded-full bg-rose-400';
-          title.className = 'font-bold text-rose-400';
+          banner.className = 'p-4 rounded-xl border flex items-start space-x-3 bg-bad/40 border-bad/60 text-xs';
+          icon.className = 'mt-0.5 w-3 h-3 rounded-full bg-bad';
+          title.className = 'font-bold text-bad';
           title.innerText = '🔴 Google Drive Authorization Failed';
-          msg.className = 'text-rose-200 text-[11px] leading-relaxed';
+          msg.className = 'text-text text-[11px] leading-relaxed';
           msg.innerText = data.error || 'OAuth token is expired or missing. Please update your refresh token below.';
           if (notify) showToast(data.error || 'Drive OAuth failed', 'error');
         }
       } catch (err) {
         if (banner && icon && title && msg) {
-          banner.className = 'p-4 rounded-xl border flex items-start space-x-3 bg-rose-950/40 border-rose-800/60 text-xs';
-          icon.className = 'mt-0.5 w-3 h-3 rounded-full bg-rose-400';
-          title.className = 'font-bold text-rose-400';
+          banner.className = 'p-4 rounded-xl border flex items-start space-x-3 bg-bad/40 border-bad/60 text-xs';
+          icon.className = 'mt-0.5 w-3 h-3 rounded-full bg-bad';
+          title.className = 'font-bold text-bad';
           title.innerText = '🔴 Google Drive Diagnostics Error';
           msg.innerText = err.message;
         }
@@ -1173,35 +1211,35 @@
         const tabContainer = document.getElementById('gdriveFolderCronsContainer');
         if (tabContainer) {
           if (folders.length === 0) {
-            tabContainer.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No active Google Drive folders found across sources.</div>';
+            tabContainer.innerHTML = '<div class="text-center py-4 text-text-dim">No active Google Drive folders found across sources.</div>';
           } else {
             let html = '';
             folders.forEach(f => {
               html += `
-                <div class="p-3 bg-slate-950/60 border border-slate-800 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-slate-700 transition">
+                <div class="p-3 bg-surface/60 border border-border rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div class="space-y-1 min-w-[200px]">
                     <div class="flex items-center space-x-2">
-                      <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-                      <span class="font-bold text-white text-xs">${escapeHtml(f.name)}</span>
-                      <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">${f.sourceCount} source(s)</span>
+                      <span class="w-2 h-2 rounded-full bg-accent-2"></span>
+                      <span class="font-bold text-text text-xs">${escapeHtml(f.name)}</span>
+                      <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-text-dim/20 text-text-dim border border-text-dim/30">${f.sourceCount} source(s)</span>
                     </div>
-                    <div class="text-[11px] text-slate-400 font-mono truncate max-w-[280px]">Folder ID: ${escapeHtml(f.folderId)}</div>
+                    <div class="text-[11px] text-text-dim font-mono truncate max-w-[280px]">Folder ID: ${escapeHtml(f.folderId)}</div>
                   </div>
 
                   <div class="flex-1 max-w-md">
                     <div class="flex items-center space-x-1.5">
-                      <input type="text" readonly value="${escapeHtml(f.webhookUrl)}" class="flex-1 bg-slate-900 border border-slate-800 rounded px-2.5 py-1 text-[11px] text-cyan-300 font-mono select-all focus:outline-none">
-                      <button onclick="copyFolderWebhook('${escapeHtml(f.webhookUrl)}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 font-medium transition shrink-0" title="Copy Webhook URL">
+                      <input type="text" readonly value="${escapeHtml(f.webhookUrl)}" class="flex-1 bg-surface border border-border rounded px-2.5 py-1 text-[11px] text-accent-2 font-mono select-all focus:outline-none">
+                      <button onclick="copyFolderWebhook('${escapeHtml(f.webhookUrl)}')" class="px-2.5 py-1 rounded bg-surface hover:bg-border-strong text-text-dim text-[11px] font-medium transition shrink-0">
                         Copy
                       </button>
                     </div>
                   </div>
 
                   <div class="flex items-center space-x-2 shrink-0">
-                    <a href="${escapeHtml(f.cronJobOrgUrl)}" target="_blank" class="px-2.5 py-1 rounded bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-800 text-[11px] font-medium transition inline-flex items-center space-x-1">
+                    <a href="${escapeHtml(f.cronJobOrgUrl)}" target="_blank" class="px-2.5 py-1 rounded bg-accent-2/10 hover:bg-accent-2/20 text-accent-2 border border-accent-2/60 text-[11px] font-medium transition inline-flex items-center space-x-1">
                       <span>cron-job.org ↗</span>
                     </a>
-                    <button onclick="triggerFolderRun('${f.folderId}', '${escapeHtml(f.name)}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition flex items-center space-x-1 shadow shadow-emerald-500/20">
+                    <button onclick="triggerFolderRun('${f.folderId}', '${escapeHtml(f.name)}')" class="px-2.5 py-1 rounded bg-accent hover:bg-accent-2 text-text-inverse text-[11px] font-semibold transition flex items-center space-x-1">
                       <span>▶ Run Now</span>
                     </button>
                   </div>
@@ -1216,36 +1254,36 @@
         const modalContainer = document.getElementById('cronFolderListModalContainer');
         if (modalContainer) {
           if (folders.length === 0) {
-            modalContainer.innerHTML = '<div class="text-center py-4 text-slate-500">No active folders found.</div>';
+            modalContainer.innerHTML = '<div class="text-center py-4 text-text-dim">No active folders found.</div>';
           } else {
             let mHtml = '';
             folders.forEach(f => {
               mHtml += `
-                <div class="p-3.5 bg-slate-900/80 border border-slate-800 rounded-xl space-y-2.5">
+                <div class="p-3.5 bg-surface/80 border border-border rounded-xl space-y-2.5">
                   <div class="flex items-center justify-between">
                     <div class="flex items-center space-x-2">
                       <span class="text-sm">📁</span>
-                      <span class="font-bold text-white text-xs">${escapeHtml(f.name)}</span>
+                      <span class="font-bold text-text text-xs">${escapeHtml(f.name)}</span>
                     </div>
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">${f.sourceCount} source(s)</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-accent-2/20 text-accent-2 border border-accent-2/30">${f.sourceCount} source(s)</span>
                   </div>
 
-                  <div class="text-[11px] text-slate-400">
-                    Staging Folder: <code class="text-slate-300 font-mono">${escapeHtml(f.folderId)}</code>
+                  <div class="text-[11px] text-text-muted">
+                    Staging Folder: <code class="text-text font-mono">${escapeHtml(f.folderId)}</code>
                   </div>
 
                   <div class="flex items-center space-x-2">
-                    <input type="text" readonly value="${escapeHtml(f.webhookUrl)}" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-cyan-300 font-mono select-all focus:outline-none">
-                    <button onclick="copyFolderWebhook('${escapeHtml(f.webhookUrl)}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium text-xs transition shrink-0">
+                    <input type="text" readonly value="${escapeHtml(f.webhookUrl)}" class="flex-1 bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-accent-2 font-mono select-all focus:outline-none">
+                    <button onclick="copyFolderWebhook('${escapeHtml(f.webhookUrl)}')" class="px-3 py-1.5 rounded-lg bg-surface hover:bg-border-strong text-text font-medium text-xs transition shrink-0">
                       Copy URL
                     </button>
                   </div>
 
                   <div class="flex items-center justify-between pt-1">
-                    <a href="${escapeHtml(f.cronJobOrgUrl)}" target="_blank" class="text-cyan-400 hover:underline text-[11px] font-medium flex items-center space-x-1">
+                    <a href="${escapeHtml(f.cronJobOrgUrl)}" target="_blank" class="text-accent-2 hover:text-accent text-[11px] font-medium flex items-center space-x-1">
                       <span>1-Click Setup on cron-job.org ↗</span>
                     </a>
-                    <button onclick="triggerFolderRun('${f.folderId}', '${escapeHtml(f.name)}')" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition shadow">
+                    <button onclick="triggerFolderRun('${f.folderId}', '${escapeHtml(f.name)}')" class="px-3 py-1 rounded bg-accent hover:bg-accent-2 text-text-inverse text-[11px] font-semibold transition shadow">
                       Run This Folder Now
                     </button>
                   </div>
@@ -1347,7 +1385,7 @@
         articleSourceFilter.innerHTML = '<option value="all">All Sources</option>';
 
         if (sources.length === 0) {
-          container.innerHTML = '<div class="col-span-full py-12 text-center text-slate-500 bg-dark-card border border-dark-border rounded-xl">No RSS sources configured yet. Click "Add RSS Source" to start.</div>';
+          container.innerHTML = '<div class="col-span-full py-12 text-center text-text-dim bg-card border border-border rounded-xl">No RSS sources configured yet. Click "Add RSS Source" to start.</div>';
           return;
         }
 
@@ -1358,45 +1396,45 @@
           articleSourceFilter.innerHTML += `<option value="${source._id}">${source.name}</option>`;
 
           html += `
-            <div class="bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition">
+            <div class="bg-card border border-border rounded-xl p-4 flex flex-col justify-between hover:border-border-strong transition">
               <div>
                 <div class="flex items-center justify-between mb-2">
                   <div class="flex items-center space-x-2">
-                    <span class="w-2.5 h-2.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-slate-600'}"></span>
-                    <h3 class="font-bold text-white text-sm tracking-tight">${escapeHtml(source.name)}</h3>
+                    <span class="w-2.5 h-2.5 rounded-full ${isActive ? 'bg-accent' : 'bg-text-dim'}"></span>
+                    <h3 class="font-bold text-text text-sm tracking-tight">${escapeHtml(source.name)}</h3>
                   </div>
-                  <span class="text-[10px] font-mono px-2 py-0.5 rounded ${isActive ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-800/60' : 'bg-slate-800 text-slate-400'}">${isActive ? 'ACTIVE' : 'PAUSED'}</span>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded ${isActive ? 'bg-accent-2 text-text-inverse border border-accent-2/60' : 'bg-surface text-text-muted border border-border'}">${isActive ? 'ACTIVE' : 'PAUSED'}</span>
                 </div>
-                
+
                 <div class="space-y-1.5 my-3 text-xs">
-                  <div class="flex items-center justify-between text-slate-400">
+                  <div class="flex items-center justify-between text-text-muted">
                     <span>Feed URL:</span>
-                    <a href="${escapeHtml(source.url)}" target="_blank" class="text-cyan-400 hover:underline truncate max-w-[180px]">${escapeHtml(source.url)}</a>
+                    <a href="${escapeHtml(source.url)}" target="_blank" class="text-accent-2 hover:underline truncate max-w-[180px]">${escapeHtml(source.url)}</a>
                   </div>
-                  <div class="flex items-center justify-between text-slate-400">
+                  <div class="flex items-center justify-between text-text-muted">
                     <span>Theme:</span>
-                    <span class="font-mono text-slate-300">${source.reelTheme || 'canva-studio-rotate'}</span>
+                    <span class="font-mono text-text">${source.reelTheme || 'canva-studio-rotate'}</span>
                   </div>
-                  <div class="flex items-center justify-between text-slate-400">
+                  <div class="flex items-center justify-between text-text-muted">
                     <span>Duration:</span>
-                    <span class="font-mono text-slate-300">${source.reelDuration || 15}s</span>
+                    <span class="font-mono text-text">${source.reelDuration || 15}s</span>
                   </div>
-                  <div class="flex items-center justify-between text-slate-400">
+                  <div class="flex items-center justify-between text-text-muted">
                     <span>Drive Folder:</span>
-                    <span class="font-mono text-slate-300 truncate max-w-[150px]">${source.gdriveFolderId ? source.gdriveFolderId.substring(0, 10) + '...' : 'Default'}</span>
+                    <span class="font-mono text-text truncate max-w-[150px]">${source.gdriveFolderId ? source.gdriveFolderId.substring(0, 10) + '...' : 'Default'}</span>
                   </div>
                 </div>
               </div>
 
-              <div class="pt-3 border-t border-dark-border/80 flex items-center justify-between gap-1.5">
-                <button onclick="testSpecificFeed('${encodeURIComponent(source.url)}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition" title="Preview articles in this feed">
+              <div class="pt-3 border-t border-border/80 flex items-center justify-between gap-1.5">
+                <button onclick="testSpecificFeed('${encodeURIComponent(source.url)}')" class="px-2.5 py-1 rounded bg-surface hover:bg-border-strong text-text-dim text-xs transition" title="Preview articles in this feed">
                   Preview Feed
                 </button>
                 <div class="flex items-center space-x-1">
-                  <button onclick="editSource('${source._id}')" class="p-1 text-slate-400 hover:text-white transition" title="Edit Source">
+                  <button onclick="editSource('${source._id}')" class="p-1 text-text-muted hover:text-text transition" title="Edit Source">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                   </button>
-                  <button onclick="deleteSource('${source._id}', '${escapeHtml(source.name)}')" class="p-1 text-slate-400 hover:text-rose-400 transition" title="Delete Source">
+                  <button onclick="deleteSource('${source._id}', '${escapeHtml(source.name)}')" class="p-1 text-text-muted hover:text-bad transition" title="Delete Source">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                   </button>
                 </div>
@@ -1430,46 +1468,46 @@
 
         const tbody = document.getElementById('articlesTableBody');
         if (articles.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" class="py-12 text-center text-slate-500">No matching articles found in database. Run an input cycle to fetch and stage new articles.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" class="py-12 text-center text-text-dim">No matching articles found in database. Run an input cycle to fetch and stage new articles.</td></tr>';
           return;
         }
 
         let html = '';
         articles.forEach(art => {
           const statusColors = {
-            uploaded_to_drive: 'bg-cyan-950/80 text-cyan-300 border-cyan-800/60',
-            rendered: 'bg-teal-950/80 text-teal-300 border-teal-800/60',
-            ingested: 'bg-slate-800 text-slate-300 border-slate-700',
-            skipped: 'bg-amber-950/80 text-amber-300 border-amber-800/60',
-            failed: 'bg-rose-950/80 text-rose-300 border-rose-800/60',
+            uploaded_to_drive: 'bg-accent-2 text-text-inverse border border-accent-2',
+            rendered: 'bg-accent text-text-inverse border border-accent',
+            ingested: 'bg-surface text-text-muted border border-border',
+            skipped: 'bg-warn text-text-inverse border border-warn',
+            failed: 'bg-bad text-text-inverse border border-bad',
           };
-          const badgeClass = statusColors[art.status] || 'bg-slate-800 text-slate-300';
+          const badgeClass = statusColors[art.status] || 'bg-surface text-text-muted border border-border';
           const pubDate = art.pubDate ? new Date(art.pubDate).toLocaleString() : 'Recent';
           const gdriveId = art.gdriveFileId || '';
 
           html += `
-            <tr class="hover:bg-slate-900/40 transition">
+            <tr class="hover:bg-surface/40 transition">
               <td class="py-3 px-4 max-w-[280px]">
-                <div class="font-medium text-white truncate" title="${escapeHtml(art.title)}">${escapeHtml(art.title)}</div>
-                ${art.link ? `<a href="${escapeHtml(art.link)}" target="_blank" class="text-[11px] text-slate-400 hover:text-emerald-400 truncate block mt-0.5">Read original story &rarr;</a>` : ''}
+                <div class="font-medium text-text truncate" title="${escapeHtml(art.title)}">${escapeHtml(art.title)}</div>
+                ${art.link ? `<a href="${escapeHtml(art.link)}" target="_blank" class="text-[11px] text-text-muted hover:text-accent-2 truncate block mt-0.5">Read original story &rarr;</a>` : ''}
               </td>
               <td class="py-3 px-3">
-                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(art.category || 'NEWS')}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-surface text-text-muted border border-border">${escapeHtml(art.category || 'NEWS')}</span>
               </td>
-              <td class="py-3 px-3 text-slate-400 text-[11px] whitespace-nowrap">${pubDate}</td>
+              <td class="py-3 px-3 text-text-muted text-[11px] whitespace-nowrap">${pubDate}</td>
               <td class="py-3 px-3">
                 <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase border ${badgeClass}">${escapeHtml(art.status || 'INGESTED')}</span>
               </td>
-              <td class="py-3 px-3 font-mono text-slate-300 text-[11px]">
+              <td class="py-3 px-3 font-mono text-text-muted text-[11px]">
                 ${gdriveId ? `
-                  <a href="https://drive.google.com/file/d/${gdriveId}/view" target="_blank" class="inline-flex items-center space-x-1 text-cyan-400 hover:underline">
+                  <a href="https://drive.google.com/file/d/${gdriveId}/view" target="_blank" class="inline-flex items-center space-x-1 text-accent-2 hover:underline">
                     <span>${gdriveId.substring(0, 12)}...</span>
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                   </a>
-                ` : '<span class="text-slate-500">—</span>'}
+                ` : '<span class="text-text-dim">—</span>'}
               </td>
               <td class="py-3 px-4 text-right">
-                <button onclick="viewArticleDetails('${art._id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition">
+                <button onclick="viewArticleDetails('${art._id}')" class="px-2.5 py-1 rounded bg-surface hover:bg-border-strong text-text text-[11px] transition">
                   Details
                 </button>
               </td>
@@ -1492,6 +1530,7 @@
 
     function openRunModal() {
       document.getElementById('runModal').classList.remove('hidden');
+      document.body.classList.add('modal-open');
       document.getElementById('runProgressBox').classList.add('hidden');
       document.getElementById('runProgressLog').innerText = '';
     }
@@ -1501,6 +1540,7 @@
         runPollTimer = null;
       }
       document.getElementById('runModal').classList.add('hidden');
+      document.body.classList.remove('modal-open');
     }
 
     async function executeInputRun() {
@@ -1594,10 +1634,12 @@
         document.getElementById('sourceIsActive').checked = source.isActive !== false;
       }
       document.getElementById('sourceModal').classList.remove('hidden');
+      document.body.classList.add('modal-open');
     }
 
     function closeSourceModal() {
       document.getElementById('sourceModal').classList.add('hidden');
+      document.body.classList.remove('modal-open');
     }
 
     function editSource(id) {
@@ -1664,9 +1706,11 @@
     // Live Test Feed Modal
     function openTestFeedModal() {
       document.getElementById('testFeedModal').classList.remove('hidden');
+      document.body.classList.add('modal-open');
     }
     function closeTestFeedModal() {
       document.getElementById('testFeedModal').classList.add('hidden');
+      document.body.classList.remove('modal-open');
     }
 
     function testSpecificFeed(encodedUrl) {
@@ -1686,7 +1730,7 @@
       const container = document.getElementById('testFeedResultsContainer');
       btn.disabled = true;
       btn.innerText = 'Parsing...';
-      container.innerHTML = '<div class="text-center py-8 text-cyan-400 text-xs animate-pulse">Connecting to feed server & parsing XML items...</div>';
+      container.innerHTML = '<div class="text-center py-8 text-accent-2 text-xs animate-pulse">Connecting to feed server & parsing XML items...</div>';
 
       try {
         const res = await fetch('/api/sources/test', {
@@ -1700,26 +1744,26 @@
           let html = '';
           data.items.forEach(it => {
             html += `
-              <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 flex items-start justify-between gap-3 text-xs">
+              <div class="p-3 rounded-lg bg-surface border border-border flex items-start justify-between gap-3 text-xs">
                 <div>
-                  <div class="font-bold text-white text-xs">${escapeHtml(it.title)}</div>
-                  <div class="text-[11px] text-slate-400 mt-1 line-clamp-2">${escapeHtml(it.description || 'No description')}</div>
-                  <div class="flex items-center space-x-3 mt-2 text-[10px] text-slate-500 font-mono">
+                  <div class="font-bold text-text text-xs">${escapeHtml(it.title)}</div>
+                  <div class="text-[11px] text-text-muted mt-1 line-clamp-2">${escapeHtml(it.description || 'No description')}</div>
+                  <div class="flex items-center space-x-3 mt-2 text-[10px] text-text-dim font-mono">
                     <span>Category: ${escapeHtml(it.category || 'General')}</span>
                     <span>Date: ${new Date(it.pubDate).toLocaleString()}</span>
                   </div>
                 </div>
-                ${it.imageUrl ? `<img src="${escapeHtml(it.imageUrl)}" class="w-16 h-16 rounded object-cover border border-slate-800 shrink-0">` : ''}
+                ${it.imageUrl ? `<img src="${escapeHtml(it.imageUrl)}" class="w-16 h-16 rounded object-cover border border-border shrink-0">` : ''}
               </div>
             `;
           });
           container.innerHTML = html;
           showToast(`Successfully parsed ${data.items.length} news items!`);
         } else {
-          container.innerHTML = `<div class="p-4 rounded-lg bg-rose-950/40 border border-rose-800 text-xs text-rose-300">Feed test returned no articles or error: ${escapeHtml(data.error || 'Empty feed')}</div>`;
+          container.innerHTML = `<div class="p-4 rounded-lg bg-bad/40 border border-bad/60 text-xs text-bad">Feed test returned no articles or error: ${escapeHtml(data.error || 'Empty feed')}</div>`;
         }
       } catch (err) {
-        container.innerHTML = `<div class="p-4 rounded-lg bg-rose-950/40 border border-rose-800 text-xs text-rose-300">Network error: ${escapeHtml(err.message)}</div>`;
+        container.innerHTML = `<div class="p-4 rounded-lg bg-bad/40 border border-bad/60 text-xs text-bad">Network error: ${escapeHtml(err.message)}</div>`;
       } finally {
         btn.disabled = false;
         btn.innerText = 'Fetch Live Feed';
@@ -1755,16 +1799,16 @@
 
       btn.disabled = true;
       document.getElementById('studioRenderText').innerText = 'Rendering Reel & Audio...';
-      statusPill.className = 'px-2 py-0.5 rounded text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800 animate-pulse';
+      statusPill.className = 'px-2 py-0.5 rounded text-[10px] bg-accent-2/10 text-accent-2 border border-accent-2/60 animate-pulse';
       statusPill.innerText = 'Rendering...';
       driveBox.classList.add('hidden');
 
       log.innerHTML = `
-        <div class="text-emerald-400">> Initiating Reel Video Engine...</div>
-        <div>> Headline: "${escapeHtml(headline)}"</div>
-        <div>> Theme: ${theme} | Duration: ${durationSeconds}s</div>
-        <div class="text-cyan-300">> Synthesizing natural Edge-TTS narration audio...</div>
-        <div class="text-slate-400">> Multiplexing H.264 video buffer with FFmpeg at 24fps...</div>
+        <div class="text-ok">> Initiating Reel Video Engine...</div>
+        <div class="text-text-muted">> Headline: "${escapeHtml(headline)}"</div>
+        <div class="text-text-muted">> Theme: ${theme} | Duration: ${durationSeconds}s</div>
+        <div class="text-accent-2">> Synthesizing natural Edge-TTS narration audio...</div>
+        <div class="text-text-muted">> Multiplexing H.264 video buffer with FFmpeg at 24fps...</div>
       `;
 
       try {
@@ -1777,28 +1821,28 @@
 
         if (data.success) {
           log.innerHTML += `
-            <div class="text-emerald-400 font-bold mt-2">> ✓ Video Render Completed Successfully!</div>
-            <div>> Video buffer size: ${(data.bufferSize / (1024 * 1024)).toFixed(2)} MB</div>
+            <div class="text-ok font-bold mt-2">> ✓ Video Render Completed Successfully!</div>
+            <div class="text-text-muted">> Video buffer size: ${(data.bufferSize / (1024 * 1024)).toFixed(2)} MB</div>
           `;
-          statusPill.className = 'px-2 py-0.5 rounded text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800';
+          statusPill.className = 'px-2 py-0.5 rounded text-[10px] bg-ok/40 text-ok border border-ok/60';
           statusPill.innerText = 'Success';
 
           if (data.driveResult?.fileId) {
             driveBox.classList.remove('hidden');
             document.getElementById('studioDriveLinkContainer').innerHTML = `
-              File ID: <code class="font-mono text-cyan-300">${data.driveResult.fileId}</code><br>
-              <a href="https://drive.google.com/file/d/${data.driveResult.fileId}/view" target="_blank" class="text-cyan-400 underline mt-1 inline-block">View Staged Video in Google Drive &rarr;</a>
+              File ID: <code class="font-mono text-accent-2">${data.driveResult.fileId}</code><br>
+              <a href="https://drive.google.com/file/d/${data.driveResult.fileId}/view" target="_blank" class="text-accent-2 underline mt-1 inline-block">View Staged Video in Google Drive &rarr;</a>
             `;
           }
           showToast('Reel rendered successfully!');
         } else {
-          log.innerHTML += `<div class="text-rose-400 font-bold mt-2">> ⚠️ Error: ${escapeHtml(data.error || 'Unknown error')}</div>`;
-          statusPill.className = 'px-2 py-0.5 rounded text-[10px] bg-rose-950 text-rose-300 border border-rose-800';
+          log.innerHTML += `<div class="text-bad font-bold mt-2">> ⚠️ Error: ${escapeHtml(data.error || 'Unknown error')}</div>`;
+          statusPill.className = 'px-2 py-0.5 rounded text-[10px] bg-bad/40 text-bad border border-bad/60';
           statusPill.innerText = 'Failed';
           showToast(data.error || 'Rendering failed', 'error');
         }
       } catch (err) {
-        log.innerHTML += `<div class="text-rose-400 mt-2">> Connection Error: ${escapeHtml(err.message)}</div>`;
+        log.innerHTML += `<div class="text-bad mt-2">> Connection Error: ${escapeHtml(err.message)}</div>`;
         showToast(err.message, 'error');
       } finally {
         btn.disabled = false;
@@ -1816,9 +1860,11 @@
     // DB Connection Modal
     function openDbModal() {
       document.getElementById('dbModal').classList.remove('hidden');
+      document.body.classList.add('modal-open');
     }
     function closeDbModal() {
       document.getElementById('dbModal').classList.add('hidden');
+      document.body.classList.remove('modal-open');
     }
 
     async function submitDbConnect() {
@@ -1854,9 +1900,11 @@
       const origin = window.location.origin || `${window.location.protocol}//${window.location.host}`;
       document.getElementById('cronWebhookInput').value = `${origin}/api/cron/input`;
       document.getElementById('cronModal').classList.remove('hidden');
+      document.body.classList.add('modal-open');
     }
     function closeCronModal() {
       document.getElementById('cronModal').classList.add('hidden');
+      document.body.classList.remove('modal-open');
     }
     function copyCronWebhookUrl() {
       const input = document.getElementById('cronWebhookInput');
@@ -1888,6 +1936,26 @@
     // Initialize on page load
     window.addEventListener('DOMContentLoaded', () => {
       loadAllData();
+    });
+
+    // Esc closes any open modal (behavior-neutral polish; runs through existing
+    // close* functions so body.modal-open is removed via the same path)
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const modals = [
+        { id: 'runModal', close: 'closeRunModal' },
+        { id: 'sourceModal', close: 'closeSourceModal' },
+        { id: 'testFeedModal', close: 'closeTestFeedModal' },
+        { id: 'dbModal', close: 'closeDbModal' },
+        { id: 'cronModal', close: 'closeCronModal' },
+      ];
+      for (const { id, close } of modals) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) {
+          window[close]?.();
+          break;
+        }
+      }
     });
   </script>
 </body>

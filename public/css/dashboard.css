@@ -40,6 +40,68 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* Token utilities — dynamic JS class strings mapped to oklch tokens  */
+/* These names are not emitted by Tailwind, so no cascade conflict.   */
+/* ------------------------------------------------------------------ */
+
+/* Backgrounds */
+.bg-accent { background-color: var(--accent); }
+.bg-accent-2 { background-color: var(--accent-2); }
+.bg-surface { background-color: var(--surface); }
+.bg-card { background-color: var(--card); }
+.bg-warn { background-color: var(--warn); }
+.bg-bad { background-color: var(--bad); }
+.bg-ok { background-color: var(--ok); }
+.bg-text-dim { background-color: var(--text-dim); }
+
+/* Text colors */
+.text-text { color: var(--text); }
+.text-text-muted { color: var(--text-muted); }
+.text-text-dim { color: var(--text-dim); }
+.text-text-inverse { color: var(--text-inverse); }
+.text-accent-2 { color: var(--accent-2); }
+.text-ok { color: var(--ok); }
+.text-warn { color: var(--warn); }
+.text-bad { color: var(--bad); }
+
+/* Borders */
+.border-border { border-color: var(--border); }
+.border-accent { border-color: var(--accent); }
+.border-accent-2 { border-color: var(--accent-2); }
+.border-warn { border-color: var(--warn); }
+.border-bad { border-color: var(--bad); }
+.border-ok { border-color: var(--ok); }
+
+/* Hover state overrides */
+.hover\:bg-surface\/40:hover { background-color: color-mix(in oklab, var(--surface) 40%, transparent); }
+.hover\:bg-border-strong:hover { background-color: var(--border-strong); }
+.hover\:bg-accent-2:hover { background-color: var(--accent-2); }
+.hover\:bg-accent-2\/20:hover { background-color: color-mix(in oklab, var(--accent-2) 20%, transparent); }
+.hover\:text-text:hover { color: var(--text); }
+.hover\:text-bad:hover { color: var(--bad); }
+.hover\:text-accent:hover { color: var(--accent); }
+.hover\:text-accent-2:hover { color: var(--accent-2); }
+.hover\:border-border-strong:hover { border-color: var(--border-strong); }
+
+/* Opacity variants (color-mix keeps them on-token) */
+.bg-surface\/60 { background-color: color-mix(in oklab, var(--surface) 60%, transparent); }
+.bg-surface\/80 { background-color: color-mix(in oklab, var(--surface) 80%, transparent); }
+.bg-text-dim\/20 { background-color: color-mix(in oklab, var(--text-dim) 20%, transparent); }
+.bg-accent-2\/10 { background-color: color-mix(in oklab, var(--accent-2) 10%, transparent); }
+.bg-accent-2\/20 { background-color: color-mix(in oklab, var(--accent-2) 20%, transparent); }
+.bg-ok\/40 { background-color: color-mix(in oklab, var(--ok) 40%, transparent); }
+.bg-warn\/40 { background-color: color-mix(in oklab, var(--warn) 40%, transparent); }
+.bg-bad\/40 { background-color: color-mix(in oklab, var(--bad) 40%, transparent); }
+.border-text-dim\/30 { border-color: color-mix(in oklab, var(--text-dim) 30%, transparent); }
+.border-accent-2\/30 { border-color: color-mix(in oklab, var(--accent-2) 30%, transparent); }
+.border-accent-2\/60 { border-color: color-mix(in oklab, var(--accent-2) 60%, transparent); }
+.border-ok\/60 { border-color: color-mix(in oklab, var(--ok) 60%, transparent); }
+.border-warn\/60 { border-color: color-mix(in oklab, var(--warn) 60%, transparent); }
+.border-bad\/60 { border-color: color-mix(in oklab, var(--bad) 60%, transparent); }
+.border-accent\/60 { border-color: color-mix(in oklab, var(--accent) 60%, transparent); }
+.border-border\/80 { border-color: color-mix(in oklab, var(--border) 80%, transparent); }
+
+/* ------------------------------------------------------------------ */
 /* 1. Animated accent property                                         */
 /* ------------------------------------------------------------------ */
 
@@ -458,6 +520,11 @@ header::after {
   font-size: 12px;
   box-shadow: 0 10px 26px oklch(0 0 0 / 0.35);
   animation: toastIn 0.25s var(--ease-out) both;
+
+  &.toast-success { background: oklch(0.2 0.07 160 / 0.95); border-color: oklch(0.66 0.18 160 / 0.5); color: oklch(0.85 0.1 160); }
+  &.toast-error   { background: oklch(0.2 0.07 25 / 0.95); border-color: oklch(0.65 0.2 25 / 0.5); color: oklch(0.85 0.1 25); }
+  &.toast-info    { background: oklch(0.2 0.07 195 / 0.95); border-color: oklch(0.7 0.17 195 / 0.5); color: oklch(0.85 0.1 195); }
+  &.toast-warning { background: oklch(0.2 0.07 75 / 0.95); border-color: oklch(0.76 0.19 75 / 0.5); color: oklch(0.85 0.1 75); }
 }
 
 @keyframes toastIn {
