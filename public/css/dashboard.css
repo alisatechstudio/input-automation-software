@@ -6,30 +6,30 @@
    ========================================================================== */
 
 /* ------------------------------------------------------------------ */
-/* 0. Token layer (oklch, dark-only, light-mode ready)                */
+/* 0. Token layer (oklch, light)                                       */
 /* ------------------------------------------------------------------ */
 
 :root {
-  /* Base dark palette (oklch). Hex equivalents in comments. */
-  --bg: oklch(0.078 0.008 240);           /* #080c14 deep navy base */
-  --surface: oklch(0.105 0.012 245);      /* #0f172a */
-  --card: oklch(0.115 0.02 250);          /* #131e33 */
-  --border: oklch(0.12 0.008 240);        /* #1e293b */
-  --border-strong: oklch(0.14 0.01 240);  /* #1e2d4a hover */
-  --text: oklch(0.92 0.006 240);          /* #e2e8f0 */
-  --text-muted: oklch(0.62 0.008 240);    /* #94a3b8 */
-  --text-dim: oklch(0.45 0.006 240);      /* #64748b */
-  --text-inverse: oklch(0.1 0.006 240);   /* text on accent */
+  /* Light base palette (oklch). Hex equivalents in comments. */
+  --bg: oklch(0.98 0.004 240);             /* ~#f4f6f9 cool off-white base */
+  --surface: oklch(1 0 0);                /* #ffffff */
+  --card: oklch(0.995 0.003 240);         /* ~#ffffff panel */
+  --border: oklch(0.9 0.006 240);         /* ~#e2e8f0 light hairline */
+  --border-strong: oklch(0.82 0.01 240);  /* ~#cbd5e1 hover */
+  --text: oklch(0.24 0.02 240);           /* ~#1e293b dark slate */
+  --text-muted: oklch(0.47 0.02 240);     /* ~#475569 */
+  --text-dim: oklch(0.6 0.015 240);       /* ~#94a3b8 */
+  --text-inverse: oklch(1 0 0);           /* white text on accent */
 
-  /* Accents — emerald + cyan, kept close to current brand */
-  --accent: oklch(0.66 0.18 160);   /* emerald ~#10b981 */
-  --accent-2: oklch(0.7 0.17 195);  /* cyan ~#06b6d4 */
-  --accent-glow: oklch(0.66 0.18 160 / 0.35);
+  /* Accents — deeper emerald + cyan for contrast on a light ground */
+  --accent: oklch(0.55 0.15 160);   /* emerald ~#059669 */
+  --accent-2: oklch(0.58 0.15 195); /* cyan ~#0e7490 */
+  --accent-glow: oklch(0.55 0.15 160 / 0.25);
 
   /* Semantic states */
-  --ok: oklch(0.68 0.16 160);   /* emerald */
-  --warn: oklch(0.76 0.19 75);  /* amber */
-  --bad: oklch(0.65 0.2 25);    /* rose */
+  --ok: oklch(0.55 0.15 160);   /* emerald */
+  --warn: oklch(0.7 0.16 75);   /* amber */
+  --bad: oklch(0.58 0.19 25);   /* rose */
 
   /* Safe-area padding token for the bottom bar */
   --bottom-safe-area: env(safe-area-inset-bottom, 0px);
@@ -122,8 +122,8 @@ body {
 
   /* Ambient accent wash behind the header zone */
   background-image:
-    radial-gradient(1100px 520px at 12% -8%, oklch(0.66 0.18 160 / 0.07), transparent 62%),
-    radial-gradient(950px 480px at 88% -8%, oklch(0.7 0.17 195 / 0.055), transparent 60%);
+    radial-gradient(1100px 520px at 12% -8%, oklch(0.55 0.15 160 / 0.08), transparent 62%),
+    radial-gradient(950px 480px at 88% -8%, oklch(0.58 0.15 195 / 0.06), transparent 60%);
   background-attachment: fixed;
 }
 
@@ -138,7 +138,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid oklch(0.78 0.14 160 / 0.6);
+  outline: 2px solid oklch(0.55 0.15 160 / 0.7);
   outline-offset: 2px;
 }
 
@@ -163,14 +163,14 @@ select:focus-visible,
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--surface);
+  background: var(--bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--text-muted);
+  background: var(--border-strong);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text);
+  background: var(--text-dim);
 }
 
 /* ------------------------------------------------------------------ */
@@ -215,7 +215,7 @@ header::after {
   align-items: center;
   gap: 1rem;
   padding: 1.25rem 0.5rem;
-  background: oklch(0.105 0.012 245 / 0.6);
+  background: oklch(1 0 0 / 0.7);
   border-right: 1px solid var(--border);
   backdrop-filter: blur(12px);
   z-index: 50;
@@ -244,7 +244,7 @@ header::after {
     &:hover,
     &.active {
       color: var(--accent);
-      background: oklch(0.66 0.18 160 / 0.1);
+      background: oklch(0.55 0.15 160 / 0.12);
     }
 
     /* Tooltip labels on hover — CSS ::after, no JS */
@@ -291,7 +291,7 @@ header::after {
   display: flex;
   justify-content: space-around;
   padding: 0.5rem 0.75rem calc(0.75rem + var(--bottom-safe-area));
-  background: oklch(0.105 0.012 245 / 0.7);
+  background: oklch(1 0 0 / 0.75);
   border-top: 1px solid var(--border);
   backdrop-filter: blur(12px);
   z-index: 50;
@@ -325,7 +325,7 @@ header::after {
     &:hover,
     &.active {
       color: var(--accent);
-      background: oklch(0.66 0.18 160 / 0.1);
+      background: oklch(0.55 0.15 160 / 0.12);
     }
   }
 }
@@ -378,7 +378,7 @@ header::after {
   &:hover {
     transform: translateY(-2px);
     border-color: var(--border-strong);
-    box-shadow: 0 10px 26px oklch(0 0 0 / 0.35);
+    box-shadow: 0 10px 26px oklch(0.2 0 0 / 0.08);
   }
 
   &::after {
@@ -475,7 +475,7 @@ header::after {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: oklch(0 0 0 / 0.45);
+  background: oklch(0.2 0 0 / 0.4);
   backdrop-filter: blur(4px);
   z-index: 100;
   animation: backdropFade 0.18s var(--ease-out) both;
@@ -495,7 +495,7 @@ header::after {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 16px;
-  box-shadow: 0 25px 50px -12px oklch(0 0 0 / 0.5);
+  box-shadow: 0 25px 50px -12px oklch(0.2 0 0 / 0.15);
   z-index: 110;
   max-height: 90vh;
   overflow-y: auto;
@@ -518,13 +518,13 @@ header::after {
   border: 1px solid var(--border);
   color: var(--text);
   font-size: 12px;
-  box-shadow: 0 10px 26px oklch(0 0 0 / 0.35);
+  box-shadow: 0 10px 26px oklch(0.2 0 0 / 0.1);
   animation: toastIn 0.25s var(--ease-out) both;
 
-  &.toast-success { background: oklch(0.2 0.07 160 / 0.95); border-color: oklch(0.66 0.18 160 / 0.5); color: oklch(0.85 0.1 160); }
-  &.toast-error   { background: oklch(0.2 0.07 25 / 0.95); border-color: oklch(0.65 0.2 25 / 0.5); color: oklch(0.85 0.1 25); }
-  &.toast-info    { background: oklch(0.2 0.07 195 / 0.95); border-color: oklch(0.7 0.17 195 / 0.5); color: oklch(0.85 0.1 195); }
-  &.toast-warning { background: oklch(0.2 0.07 75 / 0.95); border-color: oklch(0.76 0.19 75 / 0.5); color: oklch(0.85 0.1 75); }
+  &.toast-success { background: oklch(0.94 0.04 160); border-color: oklch(0.55 0.15 160 / 0.4); color: oklch(0.4 0.13 160); }
+  &.toast-error   { background: oklch(0.95 0.04 25); border-color: oklch(0.58 0.19 25 / 0.4); color: oklch(0.45 0.17 25); }
+  &.toast-info    { background: oklch(0.94 0.04 195); border-color: oklch(0.58 0.15 195 / 0.4); color: oklch(0.4 0.12 195); }
+  &.toast-warning { background: oklch(0.96 0.05 75); border-color: oklch(0.7 0.16 75 / 0.4); color: oklch(0.45 0.13 75); }
 }
 
 @keyframes toastIn {
@@ -588,7 +588,7 @@ header::after {
   &.active {
     color: var(--accent);
     border-bottom-color: var(--accent);
-    background: oklch(0.66 0.18 160 / 0.08);
+    background: oklch(0.55 0.15 160 / 0.1);
     position: relative;
 
     &::before {
@@ -611,7 +611,7 @@ header::after {
 /* Badge glow — tab badge non-empty (:has() enhancement) */
 .tab-button:has(#tabBadgeSources:not(:empty)),
 .tab-button:has(#tabBadgeArticles:not(:empty)) {
-  box-shadow: 0 0 16px oklch(0.66 0.18 160 / 0.35);
+  box-shadow: 0 0 16px oklch(0.55 0.15 160 / 0.3);
 }
 
 /* Skeleton shimmer on table bodies while loading */
@@ -623,7 +623,7 @@ header::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, var(--card) 0%, oklch(0.14 0.01 245) 50%, var(--card) 100%);
+    background: linear-gradient(90deg, var(--card) 0%, oklch(0.92 0.006 240) 50%, var(--card) 100%);
     background-size: 200% 100%;
     animation: skeletonShimmer 1.5s ease-in-out infinite;
   }
