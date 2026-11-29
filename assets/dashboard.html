@@ -6,6 +6,7 @@
   <title>Input Automation — Sourcing, Reel Production & Drive Staging</title>
   <!-- Compiled Tailwind CSS & Suppress Play CDN Production Warning -->
   <link rel="stylesheet" href="/css/tailwind.min.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
   <script>
     (function() {
       const origWarn = console.warn;
@@ -47,106 +48,58 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
-      background-color: #080c14;
-      color: #e2e8f0;
-      background-image:
-        radial-gradient(1100px 520px at 12% -8%, rgba(16, 185, 129, 0.07), transparent 62%),
-        radial-gradient(950px 480px at 88% -8%, rgba(6, 182, 212, 0.055), transparent 60%);
-      background-attachment: fixed;
-    }
-    /* Gradient hairline under the sticky header */
-    header::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -1px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent 10%, rgba(16, 185, 129, 0.45) 50%, transparent 90%);
-      pointer-events: none;
-    }
-    code, pre, .font-mono {
-      font-family: 'JetBrains Mono', monospace;
-    }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 4px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: #475569;
-    }
-    /* KPI card hover lift + accent top line */
-    .kpi-card {
-      position: relative;
-      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .kpi-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(71, 85, 105, 0.9);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-    }
-    .kpi-card::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 8%;
-      right: 8%;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--kpi-accent, rgba(16, 185, 129, 0.75)), transparent);
-      opacity: 0;
-      transition: opacity 0.15s ease;
-    }
-    .kpi-card:hover::after {
-      opacity: 1;
-    }
-    /* Tab panel entrance (re-triggers each time display toggles off -> on) */
-    #tabContent-sources, #tabContent-articles, #tabContent-studio, #tabContent-gdrive, #tabContent-diagnostics {
-      animation: fadeUp 0.25s ease;
-    }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: none; }
-    }
-    /* Modal panel entrance */
-    .modal-panel {
-      animation: modalIn 0.18s ease-out;
-    }
-    @keyframes modalIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.985); }
-      to { opacity: 1; transform: none; }
-    }
-    /* Toast slide-in */
-    #toastContainer > div {
-      animation: toastIn 0.25s ease;
-    }
-    @keyframes toastIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: none; }
-    }
-    /* Accessible focus ring on interactive elements */
-    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
-      outline: 2px solid rgba(52, 211, 153, 0.6);
-      outline-offset: 2px;
-    }
-  </style>
+  <!-- Fonts + ambient wash, token system, motion & shell live in /css/dashboard.css -->
 </head>
-<body class="min-h-screen flex flex-col custom-scrollbar text-sm selection:bg-emerald-600 selection:text-white">
+<body class="modal-closed min-h-screen flex flex-col text-sm selection:bg-emerald-600 selection:text-white">
 
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
 
+  <!-- Desktop icon rail (hidden <1024px) -->
+  <nav class="rail" aria-label="Dashboard sections">
+    <button class="rail-btn active" data-nav="sources" data-label="RSS Feed Sources" onclick="switchTab('sources')" aria-label="RSS Feed Sources">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4a16 16 0 0116 16"/><path d="M4 10a10 10 0 0110 10"/><circle cx="6" cy="18" r="1.5"/></svg>
+    </button>
+    <button class="rail-btn" data-nav="articles" data-label="Ingested Articles" onclick="switchTab('articles')" aria-label="Ingested Articles">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    </button>
+    <button class="rail-btn" data-nav="studio" data-label="Reel Studio" onclick="switchTab('studio')" aria-label="Reel Studio">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+    </button>
+    <button class="rail-btn" data-nav="gdrive" data-label="Drive Staging" onclick="switchTab('gdrive')" aria-label="Drive Staging">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+    </button>
+    <button class="rail-btn" data-nav="diagnostics" data-label="Diagnostics" onclick="switchTab('diagnostics')" aria-label="Diagnostics">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+    </button>
+  </nav>
+
+  <!-- Mobile bottom tab bar (hidden >=1024px) -->
+  <nav class="bottom-bar" aria-label="Dashboard sections">
+    <button class="bottom-tab active" data-nav="sources" onclick="switchTab('sources')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4a16 16 0 0116 16"/><path d="M4 10a10 10 0 0110 10"/><circle cx="6" cy="18" r="1.5"/></svg>
+      <span>Sources</span>
+    </button>
+    <button class="bottom-tab" data-nav="articles" onclick="switchTab('articles')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>Articles</span>
+    </button>
+    <button class="bottom-tab" data-nav="studio" onclick="switchTab('studio')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+      <span>Studio</span>
+    </button>
+    <button class="bottom-tab" data-nav="gdrive" onclick="switchTab('gdrive')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+      <span>Drive</span>
+    </button>
+    <button class="bottom-tab" data-nav="diagnostics" onclick="switchTab('diagnostics')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      <span>Diagnose</span>
+    </button>
+  </nav>
+
   <!-- Top Navigation Bar -->
-  <header class="relative border-b border-dark-border bg-dark-surface/90 backdrop-blur sticky top-0 z-40">
+  <header class="relative border-b border-dark-border bg-dark-surface/90 backdrop-blur sticky top-0 z-40 rail-offset">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       
       <!-- Brand & Title -->
@@ -204,13 +157,16 @@
   </header>
 
   <!-- Main Container -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 rail-offset bottom-bar-clearance">
+
+    <!-- Scroll progress hairline under the header (static fallback; scroll-driven when supported) -->
+    <div class="progress-bar" aria-hidden="true"></div>
 
     <!-- KPI Metric Cards Grid (Input Production Insights) -->
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4">
-      
+    <div class="kpi-grid">
+
       <!-- Total Articles Ingested -->
-      <div class="kpi-card bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between" style="--kpi-accent: rgba(52, 211, 153, 0.8);">
+      <div class="kpi-card kpi-grid-articles bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between text-slate-400">
           <span class="text-xs font-semibold uppercase tracking-wider">Articles Ingested</span>
           <span class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
@@ -224,7 +180,7 @@
       </div>
 
       <!-- Reels Rendered -->
-      <div class="kpi-card bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between" style="--kpi-accent: rgba(45, 212, 191, 0.8);">
+      <div class="kpi-card kpi-grid-rendered bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between text-slate-400">
           <span class="text-xs font-semibold uppercase tracking-wider">Reels Rendered</span>
           <span class="p-1.5 rounded-lg bg-teal-500/10 text-teal-400">
@@ -238,7 +194,7 @@
       </div>
 
       <!-- Uploaded to Google Drive -->
-      <div class="kpi-card bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between" style="--kpi-accent: rgba(34, 211, 238, 0.8);">
+      <div class="kpi-card kpi-grid-drive bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between text-slate-400">
           <span class="text-xs font-semibold uppercase tracking-wider">Drive Staged</span>
           <span class="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400">
@@ -252,7 +208,7 @@
       </div>
 
       <!-- Active RSS Sources -->
-      <div class="kpi-card bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between" style="--kpi-accent: rgba(129, 140, 248, 0.8);">
+      <div class="kpi-card kpi-grid-sources bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between text-slate-400">
           <span class="text-xs font-semibold uppercase tracking-wider">Active Sources</span>
           <span class="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400">
@@ -266,17 +222,14 @@
       </div>
 
       <!-- cron-job.org Webhook Automation -->
-      <div class="kpi-card col-span-2 lg:col-span-1 bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-emerald-500/50 transition group" style="--kpi-accent: rgba(52, 211, 153, 0.85);" onclick="openCronModal()" title="Click to view/copy cron-job.org webhook URL">
+      <div class="kpi-card kpi-grid-cron bg-dark-card border border-dark-border rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-emerald-500/50 transition group" onclick="openCronModal()" title="Click to view/copy cron-job.org webhook URL">
         <div class="flex items-center justify-between text-slate-400">
           <span class="text-xs font-semibold uppercase tracking-wider">cron-job.org</span>
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" title="Ready for cron-job.org triggers"></span>
+          <span id="badgeCronStatus" class="w-2.5 h-2.5 rounded-full bg-slate-600" title="Cron schedule status"></span>
         </div>
         <div class="mt-3">
           <span class="text-xs font-bold font-mono text-emerald-400 tracking-tight block truncate">/api/cron/input</span>
-          <p class="text-[11px] text-cyan-400 group-hover:underline mt-0.5 font-medium flex items-center space-x-1">
-            <span>Setup cron-job.org</span>
-            <span>&rarr;</span>
-          </p>
+          <p class="text-[11px] text-slate-400 mt-0.5 font-mono truncate">every <span id="statCronSchedule">*/15 * * * *</span></p>
         </div>
       </div>
 
@@ -284,25 +237,25 @@
 
     <!-- Navigation Tabs (Only for Input Automation) -->
     <div class="border-b border-dark-border flex flex-wrap gap-2 sm:gap-4">
-      <button onclick="switchTab('sources')" id="tabBtn-sources" class="tab-button pb-3 px-1 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400 flex items-center space-x-2">
+      <button onclick="switchTab('sources')" id="tabBtn-sources" class="tab-button active">
         <span>📡 RSS Feed Sources</span>
         <span id="tabBadgeSources" class="text-xs px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300">0</span>
       </button>
 
-      <button onclick="switchTab('articles')" id="tabBtn-articles" class="tab-button pb-3 px-1 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+      <button onclick="switchTab('articles')" id="tabBtn-articles" class="tab-button">
         <span>📰 Ingested Articles & Staging</span>
         <span id="tabBadgeArticles" class="text-xs px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-300">0</span>
       </button>
 
-      <button onclick="switchTab('studio')" id="tabBtn-studio" class="tab-button pb-3 px-1 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+      <button onclick="switchTab('studio')" id="tabBtn-studio" class="tab-button">
         <span>🎬 Studio Reel Creator</span>
       </button>
 
-      <button onclick="switchTab('gdrive')" id="tabBtn-gdrive" class="tab-button pb-3 px-1 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+      <button onclick="switchTab('gdrive')" id="tabBtn-gdrive" class="tab-button">
         <span>☁️ Google Drive Staging Setup</span>
       </button>
 
-      <button onclick="switchTab('diagnostics')" id="tabBtn-diagnostics" class="tab-button pb-3 px-1 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+      <button onclick="switchTab('diagnostics')" id="tabBtn-diagnostics" class="tab-button">
         <span>⚙️ Diagnostics & Storage</span>
       </button>
     </div>
@@ -380,9 +333,8 @@
       </div>
 
       <!-- Articles Table -->
-      <div class="bg-dark-card border border-dark-border rounded-xl overflow-hidden shadow-sm">
-        <div class="overflow-x-auto custom-scrollbar">
-          <table class="w-full text-left border-collapse text-xs">
+      <div class="table-scroll">
+          <table class="card-row w-full text-left border-collapse text-xs">
             <thead>
               <tr class="border-b border-dark-border bg-slate-900/60 text-slate-400 uppercase text-[10px] font-semibold tracking-wider">
                 <th class="py-3 px-4">Headline / Story</th>
@@ -395,11 +347,10 @@
             </thead>
             <tbody id="articlesTableBody" class="divide-y divide-dark-border/60">
               <tr>
-                <td colspan="6" class="py-12 text-center text-slate-500">Loading ingested articles...</td>
+                <td colspan="6" class="py-12 text-center text-slate-500 skeleton">Loading ingested articles...</td>
               </tr>
             </tbody>
           </table>
-        </div>
       </div>
     </div>
 
@@ -685,12 +636,12 @@
   </main>
 
   <!-- MODAL 1: Run Input Pipeline Modal -->
-  <div id="runModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="runModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="runModalTitle">
     <div class="modal-panel bg-dark-card border border-dark-border rounded-2xl max-w-lg w-full p-5 space-y-5 shadow-2xl">
       <div class="flex items-center justify-between border-b border-dark-border pb-3">
         <div class="flex items-center space-x-2">
           <span class="text-xl">🚀</span>
-          <h3 class="text-base font-bold text-white">Trigger Input Automation Cycle</h3>
+          <h3 id="runModalTitle" class="text-base font-bold text-white">Trigger Input Automation Cycle</h3>
         </div>
         <button onclick="closeRunModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
       </div>
@@ -753,7 +704,7 @@
   </div>
 
   <!-- MODAL 2: Add / Edit RSS Source Modal -->
-  <div id="sourceModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="sourceModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="sourceModalTitle">
     <div class="modal-panel bg-dark-card border border-dark-border rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-dark-border pb-3">
         <h3 id="sourceModalTitle" class="text-base font-bold text-white">Add RSS News Source</h3>
@@ -823,10 +774,10 @@
   </div>
 
   <!-- MODAL 3: Test RSS Feed Live Modal -->
-  <div id="testFeedModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="testFeedModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="testFeedModalTitle">
     <div class="modal-panel bg-dark-card border border-dark-border rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-dark-border pb-3">
-        <h3 class="text-base font-bold text-white flex items-center space-x-2">
+        <h3 id="testFeedModalTitle" class="text-base font-bold text-white flex items-center space-x-2">
           <span>🔍 Live RSS Feed Inspector & Parser</span>
         </h3>
         <button onclick="closeTestFeedModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
@@ -846,10 +797,10 @@
   </div>
 
   <!-- MODAL 4: MongoDB Atlas Reconnect Modal -->
-  <div id="dbModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="dbModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="dbModalTitle">
     <div class="modal-panel bg-dark-card border border-dark-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-dark-border pb-3">
-        <h3 class="text-base font-bold text-white">MongoDB Database Connection</h3>
+        <h3 id="dbModalTitle" class="text-base font-bold text-white">MongoDB Database Connection</h3>
         <button onclick="closeDbModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
       </div>
 
@@ -869,13 +820,13 @@
   </div>
 
   <!-- MODAL 5: cron-job.org Webhook Setup Modal -->
-  <div id="cronModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="cronModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="cronModalTitle">
     <div class="modal-panel bg-dark-card border border-dark-border rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
       <div class="flex items-center justify-between border-b border-dark-border pb-3">
         <div class="flex items-center space-x-2">
           <span class="text-xl">⏰</span>
           <div>
-            <h3 class="text-base font-bold text-white">cron-job.org Staging Webhooks</h3>
+            <h3 id="cronModalTitle" class="text-base font-bold text-white">cron-job.org Staging Webhooks</h3>
             <p class="text-[11px] text-slate-400">Trigger all sources or schedule individual Google Drive folders independently</p>
           </div>
         </div>

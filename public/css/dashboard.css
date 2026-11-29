@@ -56,6 +56,43 @@
 body {
   background-color: var(--bg);
   color: var(--text);
+  font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+
+  /* Ambient accent wash behind the header zone */
+  background-image:
+    radial-gradient(1100px 520px at 12% -8%, oklch(0.66 0.18 160 / 0.07), transparent 62%),
+    radial-gradient(950px 480px at 88% -8%, oklch(0.7 0.17 195 / 0.055), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* Fonts (loaded from Google Fonts in the page) */
+code, pre, .font-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Accessible focus ring */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid oklch(0.78 0.14 160 / 0.6);
+  outline-offset: 2px;
+}
+
+/* Mobile bottom-bar clearance — content must not run under the fixed bar
+   (class beats Tailwind .py-6 via cascade order: this sheet loads last) */
+.bottom-bar-clearance {
+  @media (max-width: 1023px) {
+    padding-bottom: calc(5.5rem + var(--bottom-safe-area));
+  }
+}
+
+/* Offset full-width chrome past the fixed icon rail */
+@media (min-width: 1024px) {
+  .rail-offset {
+    margin-left: 64px;
+  }
 }
 
 /* Token-scrollbar (supersedes .custom-scrollbar) */
@@ -77,6 +114,32 @@ body {
 /* ------------------------------------------------------------------ */
 /* 3. Shell + layout                                                   */
 /* ------------------------------------------------------------------ */
+
+/* Gradient hairline under the sticky header */
+header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 10%, var(--accent-glow) 50%, transparent 90%);
+  pointer-events: none;
+}
+
+/* Tab panel entrance (re-triggers each time display toggles off -> on) */
+#tabContent-sources,
+#tabContent-articles,
+#tabContent-studio,
+#tabContent-gdrive,
+#tabContent-diagnostics {
+  animation: fadeUp 0.25s var(--ease-out);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
 
 /* Left icon rail — desktop (>=1024px) */
 .rail {
@@ -402,9 +465,12 @@ body {
   to { opacity: 1; transform: none; }
 }
 
-/* Progress bar — static hairline default; scroll-driven when supported */
+/* Progress bar — pinned under the sticky header (h-16 = 4rem);
+   static hairline default; scroll-driven when supported */
 .progress-bar {
-  position: relative;
+  position: sticky;
+  top: 4rem;
+  z-index: 30;
   height: 1px;
   background: linear-gradient(90deg, transparent 10%, var(--accent-glow) 50%, transparent 90%);
   border-radius: 999px;
