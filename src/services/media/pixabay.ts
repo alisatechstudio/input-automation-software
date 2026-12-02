@@ -96,6 +96,9 @@ const HARDWARE_TECH_RE = /\b(?:chip|semiconductor|circuit|processor|cpu|gpu|bloc
 const FOREIGN_COUNTRY_OR_FLAG_RE =
   /\b(?:flag|flags|austria|vienna|london|greenwich|westminster|big ben|tower bridge|uk|britain|british|england|paris|eiffel|france|french|berlin|germany|german|usa|america|american|capitol|congress|white house|europe|european|italy|rome|spain|madrid|russia|moscow|kremlin|switzerland|canada|australia)\b/i;
 const BANGLADESH_CONTEXT_RE = /[\u0980-\u09FF]|bangladesh|dhaka|chattogram|chittagong|sylhet|rajshahi|khulna|bdnews/i;
+// Strictly negative list for NON-Bangladesh sites \u2014 tags below mean "skip this clip"
+const BD_ONLY_TAGS_RE =
+  /\b(?:bangladesh|dhaka|chattogram|chittagong|sylhet|rajshahi|khulna|barishal|mymensingh|rangpur|cox.bazar| sundarban|jamuna|meghna|padma|karnaphuli)\b/i;
 
 const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
 const PREFERRED_VIDEO_BYTES = 5 * 1024 * 1024;
@@ -285,6 +288,8 @@ export class PixabayVideoService {
       if ((isBanglaOrLocal || !storyExplicitlyMentionsForeignPlace) && FOREIGN_COUNTRY_OR_FLAG_RE.test(v.tags)) {
         return false;
       }
+      // Exclude Bangladesh-tagged clips for non-BD (English/trendingnews.world) sites
+      if (!isBanglaOrLocal && BD_ONLY_TAGS_RE.test(v.tags)) return false;
       return true;
     });
     if (topicFiltered.length === 0) {
