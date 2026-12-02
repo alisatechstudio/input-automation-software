@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { ScriptRewriterService, StoryMetric, StorySubject } from '../llm/script-rewriter.js';
 import { PixabayVideoService } from '../media/pixabay.js';
 import { NewsApiService } from '../media/newsapi-video.js';
+import { GNewsService } from '../media/gnews.js';
 import { UnifiedTtsService } from '../tts/index.js';
 import { cleanHeadlineForDisplay, formatScriptForTts } from '../tts/cleaner.js';
 
@@ -354,6 +355,7 @@ export class ReelVideoRenderer {
   private ttsService: UnifiedTtsService;
   private pixabayService: PixabayVideoService;
   private newsApiService: NewsApiService;
+  private gnewsService: GNewsService;
   private scriptRewriter: ScriptRewriterService;
   private static cachedAnchorImages: any[] | null = null;
   private static rotationCounter: number = 0;
@@ -382,6 +384,7 @@ export class ReelVideoRenderer {
     this.ttsService = new UnifiedTtsService();
     this.pixabayService = new PixabayVideoService();
     this.newsApiService = new NewsApiService();
+    this.gnewsService = new GNewsService();
     this.scriptRewriter = new ScriptRewriterService();
   }
 
@@ -1227,22 +1230,32 @@ export class ReelVideoRenderer {
     const rawSpeechScript = rewriteResult.spokenScript || this.ttsService.cleanDescription(textToSpeak, headline);
     const ttsScript = formatScriptForTts(rawSpeechScript, isEnglish);
 
-    // 2. Fetch channel logo, multiple topic B-roll clips (3-5s pacing), story image, and TTS in parallel
-    const newsVideos = this.newsApiService.fetchNewsVideos({
-      queries: rewriteResult.brollQueries,
+    // 2. Enrich B-roll search queries with GNews keyword extraction (no video on GNews)
+    const enrichedPhrases = await this.gnewsService.enrichQueries({
       query: rewriteResult.brollQuery,
-      headline,
-      outputDir: tempOutputDir,
-      maxClips: 4,
+      headlines: [headline],
+      language: isEnglish ? 'en' : 'bn',
+      country: 'us',
+      maxPhrases: 4,
     });
-    const pixabayVideos = this.pixabayService.fetchBackgroundVideos({
-      queries: rewriteResult.brollQueries,
+    if (enrichedPhrases.length > 0) {
+      console.log(`[ReelVideoRenderer] 🏷️ GNews enriched ${enrichedPhrases.length} phrases for B-roll search`);
+    }
+    const brollQueries = [...new Set([...(rewriteResult.brollQueries || []), ...enrichedPhrases])].slice(0, 6);
+    const enrichedOptions = {
+      queries: brollQueries,
       query: rewriteResult.brollQuery,
-      category,
       headline,
-      seedText: `${headline} ${website}`,
       outputDir: tempOutputDir,
       maxClips: 4,
+    };
+
+    // 3. Fetch channel logo, multiple topic B-roll clips (3-5s pacing), story image, and TTS in parallel
+    const newsVideos = this.newsApiService.fetchNewsVideos(enrichedOptions);
+    const pixabayVideos = this.pixabayService.fetchBackgroundVideos({
+      ...enrichedOptions,
+      category,
+      seedText: `${headline} ${website}`,
     });
     const [logoImg, fetchedArticleImg, synthesizedAudio] = await Promise.all([
       this.loadLogoImage(isEnglish),
