@@ -27,6 +27,7 @@ export interface InputAppConfig {
   REEL_DEFAULT_THEME: string;
   REEL_RESOLUTION: string;
   PIXABAY_API_KEY: string;
+  NEWSDATA_API_KEY?: string;
   LLM_API_KEY: string;
   LLM_BASE_URL: string;
   LLM_CHAT_MODEL: string;

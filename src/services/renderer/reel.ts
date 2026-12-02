@@ -10,6 +10,7 @@ import { resolveCategoryTheme, isEnglishText } from '../../config/constants.js';
 import { createRequire } from 'node:module';
 import { ScriptRewriterService, StoryMetric, StorySubject } from '../llm/script-rewriter.js';
 import { PixabayVideoService } from '../media/pixabay.js';
+import { NewsApiService } from '../media/newsapi-video.js';
 import { UnifiedTtsService } from '../tts/index.js';
 import { cleanHeadlineForDisplay, formatScriptForTts } from '../tts/cleaner.js';
 
@@ -352,6 +353,7 @@ export class ReelVideoRenderer {
   private fontsRegistered: boolean = false;
   private ttsService: UnifiedTtsService;
   private pixabayService: PixabayVideoService;
+  private newsApiService: NewsApiService;
   private scriptRewriter: ScriptRewriterService;
   private static cachedAnchorImages: any[] | null = null;
   private static rotationCounter: number = 0;
@@ -379,6 +381,7 @@ export class ReelVideoRenderer {
     this.registerFonts();
     this.ttsService = new UnifiedTtsService();
     this.pixabayService = new PixabayVideoService();
+    this.newsApiService = new NewsApiService();
     this.scriptRewriter = new ScriptRewriterService();
   }
 
@@ -1225,17 +1228,24 @@ export class ReelVideoRenderer {
     const ttsScript = formatScriptForTts(rawSpeechScript, isEnglish);
 
     // 2. Fetch channel logo, multiple topic B-roll clips (3-5s pacing), story image, and TTS in parallel
-    const [logoImg, tempBgVideoFiles, fetchedArticleImg, synthesizedAudio] = await Promise.all([
+    const newsVideos = this.newsApiService.fetchNewsVideos({
+      queries: rewriteResult.brollQueries,
+      query: rewriteResult.brollQuery,
+      headline,
+      outputDir: tempOutputDir,
+      maxClips: 4,
+    });
+    const pixabayVideos = this.pixabayService.fetchBackgroundVideos({
+      queries: rewriteResult.brollQueries,
+      query: rewriteResult.brollQuery,
+      category,
+      headline,
+      seedText: `${headline} ${website}`,
+      outputDir: tempOutputDir,
+      maxClips: 4,
+    });
+    const [logoImg, fetchedArticleImg, synthesizedAudio] = await Promise.all([
       this.loadLogoImage(isEnglish),
-      this.pixabayService.fetchBackgroundVideos({
-        queries: rewriteResult.brollQueries,
-        query: rewriteResult.brollQuery,
-        category,
-        headline,
-        seedText: `${headline} ${website}`,
-        outputDir: tempOutputDir,
-        maxClips: 4,
-      }),
       input.imageUrl
         ? this.loadImageWithTimeout(input.imageUrl, 5000).catch((e: any) => {
             console.warn('[ReelVideoRenderer] Could not load article image for reel:', e.message);
@@ -1258,6 +1268,16 @@ export class ReelVideoRenderer {
           })()
         : Promise.resolve(null),
     ]);
+    // Merge NewsAPI videos first, then fill remaining slots from Pixabay (max 4 total)
+    const [newsFiles, pixabayFiles] = await Promise.all([newsVideos, pixabayVideos]);
+    const allFiles = [...new Set([...newsFiles, ...pixabayFiles])];
+    const tempBgVideoFiles = allFiles.slice(0, 4);
+    if (newsFiles.length > 0) {
+      console.log(`[ReelVideoRenderer] 📰 NewsAPI provided ${newsFiles.length} real news video clips`);
+    }
+    if (pixabayFiles.length > 0) {
+      console.log(`[ReelVideoRenderer] 🎬 Pixabay provided ${pixabayFiles.length} stock video clips`);
+    }
 
     if (!voiceoverBuffer && synthesizedAudio) {
       voiceoverBuffer = synthesizedAudio;
